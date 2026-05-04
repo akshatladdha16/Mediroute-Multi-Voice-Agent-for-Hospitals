@@ -1,0 +1,82 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mediroute-web
+  namespace: mediroute
+  labels:
+    app: mediroute-web
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: mediroute-web
+  template:
+    metadata:
+      labels:
+        app: mediroute-web
+    spec:
+      containers:
+        - name: web
+          image: ghcr.io/YOUR_ORG/mediroute-web:latest
+          ports:
+            - containerPort: 3000
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: mediroute-secrets
+                  key: DATABASE_URL
+            - name: DIRECT_URL
+              valueFrom:
+                secretKeyRef:
+                  name: mediroute-secrets
+                  key: DIRECT_URL
+            - name: NEXT_PUBLIC_SUPABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: mediroute-secrets
+                  key: SUPABASE_URL
+            - name: NEXT_PUBLIC_SUPABASE_ANON_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: mediroute-secrets
+                  key: SUPABASE_ANON_KEY
+            - name: RINGG_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: mediroute-secrets
+                  key: RINGG_API_KEY
+            - name: NEXT_PUBLIC_RINGG_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: mediroute-secrets
+                  key: RINGG_PUBLIC_API_KEY
+            - name: NEXT_PUBLIC_RECEPTION_AGENT_ID
+              valueFrom:
+                secretKeyRef:
+                  name: mediroute-secrets
+                  key: RECEPTION_AGENT_ID
+            - name: WEBHOOK_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: mediroute-secrets
+                  key: WEBHOOK_SECRET
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "256Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+          readinessProbe:
+            httpGet:
+              path: /api/sse
+              port: 3000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /api/analytics
+              port: 3000
+            initialDelaySeconds: 30
+            periodSeconds: 30

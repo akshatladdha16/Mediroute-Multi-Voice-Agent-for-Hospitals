@@ -1,0 +1,21 @@
+# KEDA ScaledObject — scales mediroute-web to zero when no active calls
+# Requires KEDA installed: https://keda.sh/docs/latest/deploy/
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: mediroute-web
+  namespace: mediroute
+spec:
+  scaleTargetRef:
+    name: mediroute-web
+  minReplicaCount: 0      # Scale to zero when idle
+  maxReplicaCount: 10
+  cooldownPeriod: 300     # 5 min cooldown before scaling down
+  pollingInterval: 30
+  triggers:
+    - type: postgresql
+      metadata:
+        # Scale based on active sessions in Supabase PostgreSQL
+        query: "SELECT COUNT(*) FROM sessions WHERE status = 'ACTIVE'"
+        targetQueryValue: "1"
+        connectionFromEnv: DATABASE_URL

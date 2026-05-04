@@ -1,0 +1,74 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-web
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: {{ .Release.Name }}-web
+    hospital: {{ .Values.hospital.name | quote }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      app: {{ .Release.Name }}-web
+  template:
+    metadata:
+      labels:
+        app: {{ .Release.Name }}-web
+    spec:
+      containers:
+        - name: web
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - containerPort: 3000
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Release.Name }}-secrets
+                  key: DATABASE_URL
+            - name: DIRECT_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Release.Name }}-secrets
+                  key: DIRECT_URL
+            - name: NEXT_PUBLIC_SUPABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Release.Name }}-secrets
+                  key: SUPABASE_URL
+            - name: NEXT_PUBLIC_SUPABASE_ANON_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Release.Name }}-secrets
+                  key: SUPABASE_ANON_KEY
+            - name: RINGG_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Release.Name }}-secrets
+                  key: RINGG_API_KEY
+            - name: NEXT_PUBLIC_RINGG_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Release.Name }}-secrets
+                  key: RINGG_PUBLIC_API_KEY
+            - name: NEXT_PUBLIC_RECEPTION_AGENT_ID
+              value: {{ .Values.ringg.receptionAgentId | quote }}
+            - name: CARDIOLOGY_AGENT_ID
+              value: {{ .Values.ringg.cardiologyAgentId | quote }}
+            - name: NEPHROLOGY_AGENT_ID
+              value: {{ .Values.ringg.nephrologyAgentId | quote }}
+            - name: GP_AGENT_ID
+              value: {{ .Values.ringg.gpAgentId | quote }}
+            - name: HEPATOLOGY_AGENT_ID
+              value: {{ .Values.ringg.hepatologyAgentId | quote }}
+            - name: FINANCE_AGENT_ID
+              value: {{ .Values.ringg.financeAgentId | quote }}
+            - name: WEBHOOK_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Release.Name }}-secrets
+                  key: WEBHOOK_SECRET
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}

@@ -1,0 +1,51 @@
+name: Deploy
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup kubectl
+        uses: azure/setup-kubectl@v3
+
+      - name: Set Kubernetes context
+        uses: azure/k8s-set-context@v3
+        with:
+          method: kubeconfig
+          kubeconfig: ${{ secrets.KUBE_CONFIG }}
+
+      - name: Setup Helm
+        uses: azure/setup-helm@v3
+
+      - name: Deploy via Helm
+        run: |
+          helm upgrade --install mediroute ./helm/mediroute \
+            --namespace mediroute \
+            --create-namespace \
+            --set image.tag=${{ github.sha }} \
+            --set supabase.databaseUrl="${{ secrets.DATABASE_URL }}" \
+            --set supabase.directUrl="${{ secrets.DIRECT_URL }}" \
+            --set supabase.url="${{ secrets.SUPABASE_URL }}" \
+            --set supabase.anonKey="${{ secrets.SUPABASE_ANON_KEY }}" \
+            --set ringg.apiKey="${{ secrets.RINGG_API_KEY }}" \
+            --set ringg.publicApiKey="${{ secrets.RINGG_PUBLIC_API_KEY }}" \
+            --set ringg.receptionAgentId="${{ secrets.RECEPTION_AGENT_ID }}" \
+            --set ringg.cardiologyAgentId="${{ secrets.CARDIOLOGY_AGENT_ID }}" \
+            --set ringg.nephrologyAgentId="${{ secrets.NEPHROLOGY_AGENT_ID }}" \
+            --set ringg.gpAgentId="${{ secrets.GP_AGENT_ID }}" \
+            --set ringg.hepatologyAgentId="${{ secrets.HEPATOLOGY_AGENT_ID }}" \
+            --set ringg.financeAgentId="${{ secrets.FINANCE_AGENT_ID }}" \
+            --set webhookSecret="${{ secrets.WEBHOOK_SECRET }}" \
+            --wait --timeout=5m
+
+      - name: Verify deployment
+        run: kubectl rollout status deployment/mediroute-web -n mediroute
