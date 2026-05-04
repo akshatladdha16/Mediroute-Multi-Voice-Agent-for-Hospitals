@@ -1,0 +1,9 @@
+# Mediroute root gitignore
+apps/web/node_modules/
+apps/web/.next/
+apps/web/app/generated/
+apps/web/.env.local
+apps/web/.env
+
+# Secrets - never commit
+k8s/secrets/ringg-secrets.yaml
