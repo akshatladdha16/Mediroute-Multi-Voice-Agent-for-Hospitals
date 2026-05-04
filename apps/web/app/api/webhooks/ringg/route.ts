@@ -108,7 +108,7 @@ export async function POST(req: NextRequest) {
       const fromNumberId = process.env.RINGG_FROM_NUMBER_ID ?? "";
       const patientName  = ctx.patient_name ?? "Patient";
 
-      console.log("[MediRoute] routing decision:", {
+      console.log("[MediRoute] routing decision: " + JSON.stringify({
         eventName,
         currentDept,
         agentText: agentText.slice(0, 300),
@@ -116,7 +116,7 @@ export async function POST(req: NextRequest) {
         mobile: mobile || "MISSING",
         fromNumberId: fromNumberId ? "set" : "MISSING",
         outboundTriggered,
-      });
+      }));
 
       if (detectedDept && mobile && fromNumberId) {
         const isReceptionCall = currentDept === "reception";
