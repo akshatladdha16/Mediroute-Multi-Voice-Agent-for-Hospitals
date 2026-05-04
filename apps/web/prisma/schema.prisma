@@ -1,0 +1,150 @@
+// MediRoute Prisma Schema
+// Database: Supabase PostgreSQL
+
+generator client {
+  provider = "prisma-client"
+  output   = "../app/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Agent {
+  id           String      @id @default(uuid())
+  ringgId      String?     @unique @map("ringg_id")
+  name         String
+  type         AgentType
+  department   Department
+  status       AgentStatus @default(IDLE)
+  voice        String      @default("en-US-Neural2-F")
+  language     String      @default("en-IN")
+  prompt       String?     @db.Text
+  introMessage String?     @map("intro_message") @db.Text
+  kbAttached   Boolean     @default(false) @map("kb_attached")
+  kbId         String?     @map("kb_id")
+  metadata     Json?
+  createdAt    DateTime    @default(now()) @map("created_at")
+  updatedAt    DateTime    @updatedAt @map("updated_at")
+
+  sessions Session[] @relation("CurrentAgent")
+
+  @@map("agents")
+}
+
+model Session {
+  id              String        @id @default(uuid())
+  sessionId       String        @unique @map("session_id")
+  patientName     String?       @map("patient_name")
+  mobileNumber    String?       @map("mobile_number")
+  visitReason     String?       @map("visit_reason") @db.Text
+  language        String        @default("en-IN")
+  status          SessionStatus @default(ACTIVE)
+  currentAgentId  String?       @map("current_agent_id")
+  currentAgent    Agent?        @relation("CurrentAgent", fields: [currentAgentId], references: [id])
+  routingHistory  String[]      @default([]) @map("routing_history")
+  resolvedTopics  String[]      @default([]) @map("resolved_topics")
+  pendingTopics   String[]      @default([]) @map("pending_topics")
+  startedAt       DateTime      @default(now()) @map("started_at")
+  endedAt         DateTime?     @map("ended_at")
+  durationSeconds   Int?          @map("duration_seconds")
+  outboundTriggered Boolean       @default(false) @map("outbound_triggered")
+  transcript        Json?
+  metadata          Json?
+
+  events   CallEvent[]
+  handoffs Handoff[]
+
+  @@map("sessions")
+}
+
+model CallEvent {
+  id         String        @id @default(uuid())
+  sessionId  String        @map("session_id")
+  session    Session       @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  eventType  CallEventType @map("event_type")
+  agentId    String?       @map("agent_id")
+  department Department?
+  payload    Json?
+  createdAt  DateTime      @default(now()) @map("created_at")
+
+  @@index([sessionId])
+  @@map("call_events")
+}
+
+model Handoff {
+  id             String     @id @default(uuid())
+  sessionId      String     @map("session_id")
+  session        Session    @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  fromDepartment Department @map("from_department")
+  toDepartment   Department @map("to_department")
+  reason         String?    @db.Text
+  resolvedAt     DateTime?  @map("resolved_at")
+  createdAt      DateTime   @default(now()) @map("created_at")
+
+  @@index([sessionId])
+  @@map("handoffs")
+}
+
+model Analytics {
+  id              String     @id @default(uuid())
+  date            DateTime   @db.Date
+  department      Department
+  totalCalls      Int        @default(0) @map("total_calls")
+  avgHandleTime   Float?     @map("avg_handle_time")
+  routingAccuracy Float?     @map("routing_accuracy")
+  createdAt       DateTime   @default(now()) @map("created_at")
+  updatedAt       DateTime   @updatedAt @map("updated_at")
+
+  @@unique([date, department])
+  @@map("analytics")
+}
+
+enum AgentType {
+  INBOUND
+  OUTBOUND_INBOUND
+
+  @@map("agent_type")
+}
+
+enum Department {
+  RECEPTION
+  CARDIOLOGY
+  NEPHROLOGY
+  GENERAL_PHYSICIAN
+  HEPATOLOGY
+  FINANCE
+
+  @@map("department")
+}
+
+enum AgentStatus {
+  ONLINE
+  BUSY
+  IDLE
+  OFFLINE
+
+  @@map("agent_status")
+}
+
+enum SessionStatus {
+  ACTIVE
+  COMPLETED
+  ABANDONED
+
+  @@map("session_status")
+}
+
+enum CallEventType {
+  CALL_STARTED
+  CALL_ENDED
+  AGENT_ASSIGNED
+  INTENT_DETECTED
+  TRANSFER_INITIATED
+  TRANSFER_COMPLETED
+  DEPARTMENT_RESOLVED
+  OUTBOUND_CALL_INITIATED
+  KB_QUERIED
+
+  @@map("call_event_type")
+}
