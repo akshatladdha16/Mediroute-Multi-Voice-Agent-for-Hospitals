@@ -173,7 +173,7 @@ Routing table:
 - Always confirm the patient's billing account number before discussing specifics.`,
     primary_language: "en-IN",
     secondary_language: "hi-IN",
-    custom_variables: ["session_id", "patient_name", "routing_history"],
+    custom_variables: ["session_id", "patient_name", "visit_reason", "routing_history"],
     routingKeywords: ["bill", "payment", "insurance", "invoice", "receipt", "finance", "claim"],
     callPurpose: "Handles billing and financial queries — bill breakdown, insurance claim status, payment plans, and invoice requests.",
     additionalInfo: "Triggered by keywords: bill, payment, insurance, invoice, claim. Escalates large discrepancies to a human finance officer. Never shares other patients' financial details.",
